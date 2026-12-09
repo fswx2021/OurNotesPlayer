@@ -21,6 +21,7 @@ try
     ValidateTouchCoordinateMapping();
     ValidateGameScoreConversion();
     ValidateLiveScoreConversion();
+    await ValidateSelectedChartImportAsync();
     ValidateTrajectoryFit1920();
     Console.WriteLine("PASS: synthetic self-tests.");
 
@@ -334,6 +335,74 @@ static void ValidateLiveScoreConversion()
     Console.WriteLine("Chart-site live-score conversion: point notes, flick directions, long paths, and judged guides verified.");
 }
 
+static async Task ValidateSelectedChartImportAsync()
+{
+    const string score = """
+        {
+          "format":"nnnotes.live-score/1",
+          "tickSegments":{"bpm":[{"startTick":0,"startTimeMs":0,"bpm":120}]},
+          "notes":[{"id":1,"tick":480,"timeMs":500,"laneStartFloat":0,"laneEndFloat":5,
+                    "judgement":true,"opName":"Normal","direction":"Normal"}],
+          "lines":[]
+        }
+        """;
+    var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(score))).ToLowerInvariant();
+    var assetPath = $"assets/{hash}.json";
+    var endpoint = "https://chart-test.example/";
+    var responses = new Dictionary<string, string>
+    {
+        ["charts.json"] = """
+            {"format":2,"charts":[
+              {"musicId":100001,"difficulty":"easy","title":"Example One","manifest":"selected.json"},
+              {"musicId":100002,"difficulty":"hard","title":"Example Two","manifest":"unselected.json"}
+            ]}
+            """,
+        ["selected.json"] = $$"""
+            {
+              "format":2,"inputs":"v1",
+              "files":{
+                "score/sample.notes.json":{"asset":"{{assetPath}}"}
+              }
+            }
+            """,
+        [assetPath] = score,
+    };
+    using var handler = new ChartSiteTestHandler(responses);
+    using var client = new HttpClient(handler);
+    var root = Directory.CreateTempSubdirectory("ournotes-chart-test-");
+    try
+    {
+        Assert(SongCatalog.Load(root.FullName).Count == 0, "A clean checkout should start with an empty catalog.");
+        var metadata = await ChartSiteImporter.ScanAndImportAsync(root.FullName, client: client, baseUrl: endpoint);
+        Assert(metadata.Listed == 2 && handler.Requests.SequenceEqual(new[] { "charts.json" }),
+            "Refreshing the catalog must not fetch chart manifests or assets.");
+        Assert(ImportedSongCatalog.Load(root.FullName).Count == 2 && ChartIndex.Build(root.FullName).SongIds.Count == 0,
+            "Refreshing the catalog must make songs selectable without creating charts.");
+
+        handler.Requests.Clear();
+        var selection = (100001, "easy");
+        var result = await ChartSiteImporter.ScanAndImportAsync(root.FullName, selection, client: client, baseUrl: endpoint);
+        Assert(result.Added == 1 && result.Errors.Count == 0, "The selected chart should download successfully.");
+        Assert(handler.Requests.SequenceEqual(new[] { "charts.json", "selected.json", assetPath }),
+            "Downloading one chart must not fetch other charts.");
+        var index = ChartIndex.Build(root.FullName);
+        Assert(index.SongIds.SequenceEqual(new[] { 1 }) && SsmcReader.Read(index.GetPath(1, "easy")).Notes.Count == 1,
+            "The downloaded chart should be immediately available for preview.");
+        Assert(File.Exists(ChartSiteImporter.GetRawChartPath(root.FullName, selection.Item1, selection.Item2)),
+            "The downloaded original score should be available for automatic playback.");
+
+        handler.Requests.Clear();
+        var unchanged = await ChartSiteImporter.ScanAndImportAsync(root.FullName, selection, client: client, baseUrl: endpoint);
+        Assert(unchanged.Unchanged == 1 && handler.Requests.SequenceEqual(new[] { "charts.json", "selected.json" }),
+            "An unchanged local chart must not download its asset again.");
+        Console.WriteLine("Chart-site import: metadata-only refresh, selected chart, and revision cache verified.");
+    }
+    finally
+    {
+        root.Delete(recursive: true);
+    }
+}
+
 static void ValidateTrajectoryFit1920()
 {
     var chart = new SsmcChart(1,
@@ -433,4 +502,19 @@ static void ValidateResourceManifest(string resourceRoot)
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+sealed class ChartSiteTestHandler(IReadOnlyDictionary<string, string> responses) : HttpMessageHandler
+{
+    public List<string> Requests { get; } = [];
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var path = request.RequestUri!.AbsolutePath.TrimStart('/');
+        Requests.Add(path);
+        var response = responses.TryGetValue(path, out var body)
+            ? new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8) }
+            : new HttpResponseMessage(System.Net.HttpStatusCode.NotFound);
+        return Task.FromResult(response);
+    }
 }
