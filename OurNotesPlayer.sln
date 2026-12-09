@@ -1,0 +1,31 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OurNotesPlayer.Core", "src\OurNotesPlayer.Core\OurNotesPlayer.Core.csproj", "{A2B31AA1-8BEA-47B5-874E-C275897B40E1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OurNotesPlayer.App", "src\OurNotesPlayer.App\OurNotesPlayer.App.csproj", "{F58EDCD9-A7E8-42D9-869C-2E33D87BE2B3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OurNotesPlayer.SelfTest", "tests\OurNotesPlayer.SelfTest\OurNotesPlayer.SelfTest.csproj", "{EA7A0952-BD32-4F22-8B7C-0CF5C41F9FF6}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A2B31AA1-8BEA-47B5-874E-C275897B40E1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2B31AA1-8BEA-47B5-874E-C275897B40E1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2B31AA1-8BEA-47B5-874E-C275897B40E1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2B31AA1-8BEA-47B5-874E-C275897B40E1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F58EDCD9-A7E8-42D9-869C-2E33D87BE2B3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F58EDCD9-A7E8-42D9-869C-2E33D87BE2B3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F58EDCD9-A7E8-42D9-869C-2E33D87BE2B3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F58EDCD9-A7E8-42D9-869C-2E33D87BE2B3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA7A0952-BD32-4F22-8B7C-0CF5C41F9FF6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA7A0952-BD32-4F22-8B7C-0CF5C41F9FF6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA7A0952-BD32-4F22-8B7C-0CF5C41F9FF6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA7A0952-BD32-4F22-8B7C-0CF5C41F9FF6}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

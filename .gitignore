@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+settings.json
+artifacts/
+.analysis/
+__pycache__/
+/.venv/
+/resources/*
+!/resources/reference-core/
+/resources/reference-core/*
+!/resources/reference-core/worker.py
